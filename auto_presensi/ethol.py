@@ -47,7 +47,7 @@ class SubmitResult:
 
 
 _ALREADY_RE = re.compile(
-    r"(sudah\s+(?:melakukan|melaksanakan|menyelesaikan)\s+presensi"
+    r"(sudah\s+(?:melakukan|melaksanakan|menyelesaikan)"
     r"|presensi\s+(?:sudah|telah)\s+(?:dilakukan|diisi|dibuat)"
     r"|sudah\s+absen"
     r"|already\s+(?:submitted|present|done))",

@@ -172,13 +172,25 @@ class SubmitTests(unittest.TestCase):
         self.assertEqual(payload["jenis_schema"], 4)
 
     def test_submit_already_present(self):
-        router = Router()
-        client = self._client_with_active(
-            router,
-            [{"key": "KEY-1", "jenisSchema": 4}],
-            {"sukses": False, "pesan": "Anda sudah melakukan presensi"},
-        )
-        self.assertEqual(client.submit(COURSE).status, "already")
+            router = Router()
+            client = self._client_with_active(
+                router,
+                [{"key": "KEY-1", "jenisSchema": 4}],
+                {"sukses": False, "pesan": "Anda sudah melakukan presensi"},
+            )
+            self.assertEqual(client.submit(COURSE).status, "already")
+
+    def test_submit_already_doing_this_session(self):
+            router = Router()
+            client = self._client_with_active(
+                router,
+                [{"key": "KEY-1", "jenisSchema": 4}],
+                {
+                    "sukses": False,
+                    "pesan": "Anda sudah melakukan di sesi kuliah ini",
+                },
+            )
+            self.assertEqual(client.submit(COURSE).status, "already")
 
     def test_submit_rejected(self):
         router = Router()
