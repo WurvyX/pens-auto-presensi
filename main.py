@@ -56,6 +56,7 @@ class InstanceLock:
             self._handle.seek(0)
             self._handle.write(b"\0")
             self._handle.flush()
+            self._handle.seek(0)
             if os.name == "nt":
                 import msvcrt
 

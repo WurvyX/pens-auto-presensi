@@ -178,6 +178,19 @@ class App:
         edit_target: int | None = None,
     ) -> None:
         with self._submit_lock:
+            if self.dry_run:
+                if mode == "auto":
+                    LOG.info(
+                        "[dry-run] akan mengirim presensi otomatis: %s",
+                        course.title,
+                    )
+                else:
+                    LOG.info(
+                        "[dry-run] akan mengirim permintaan konfirmasi: %s",
+                        course.title,
+                    )
+                return
+
             claimed = self.store.claim(
                 key,
                 now=now_ts,
@@ -190,23 +203,14 @@ class App:
                 return
 
             if mode == "auto":
-                if self.dry_run:
-                    self.store.release(key)
-                    self.store.save()
-                    LOG.info("[dry-run] akan mengirim presensi otomatis: %s", course.title)
-                    return
                 self._submit_and_report(course, key, mode, edit_target=edit_target)
                 return
 
             text, keyboard = self._prompt_message(course)
-            message = None if self.dry_run else self.telegram.send(text, keyboard)
+            message = self.telegram.send(text, keyboard)
             if message is None:
-                if not self.dry_run:
-                    self.store.release(key)
-                    self.store.save()
-                else:
-                    self.store.mark_prompted(key, now_ts)
-                    self.store.save()
+                self.store.release(key)
+                self.store.save()
                 return
             self.store.mark_prompted(key, now_ts)
             self.store.save()
