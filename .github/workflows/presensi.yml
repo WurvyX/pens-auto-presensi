@@ -4,6 +4,19 @@ on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run (tidak kirim presensi/Telegram)"
+        type: boolean
+        default: false
+      minutes:
+        description: "Durasi run (menit)"
+        type: choice
+        options: ["5", "15", "340", "355"]
+        default: "355"
+
+permissions:
+  contents: write
 
 concurrency:
   group: pens-presensi
@@ -12,7 +25,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 360
 
     steps:
       - name: Checkout
@@ -35,15 +48,30 @@ jobs:
           PENS_PASSWORD: ${{ secrets.PENS_PASSWORD }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python main.py --duration 340
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          DURATION: ${{ github.event.inputs.minutes || '355' }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          ARGS="--duration ${DURATION}"
+          if [ "${DRY_RUN}" = "true" ]; then ARGS="${ARGS} --dry-run"; fi
+          python main.py $ARGS
 
-      - name: Save mode
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: presensi-log
+          path: data/presensi.log
+          if-no-files-found: ignore
+
+      - name: Persist mode and heartbeat
         if: always()
         run: |
-          if [[ -n "$(git status --porcelain mode.json)" ]]; then
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > heartbeat.txt
+          if [[ -n "$(git status --porcelain mode.json heartbeat.txt)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add mode.json
-            git commit -m "chore: simpan mode presensi [skip ci]"
+            git add mode.json heartbeat.txt
+            git commit -m "chore: heartbeat [skip ci]"
             git push
           fi
